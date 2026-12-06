@@ -123,9 +123,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);outline-o
       </div>
       <div class="caixa">
         <h2>Inteligência artificial</h2>
-        <p class="dica" style="margin:0">A chave é criada no site console.anthropic.com (é paga por uso, alguns centavos por relatório). Ela fica guardada só neste aparelho.</p>
-        <label class="campo">Chave de acesso<input id="cfgChave" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
-        <label class="campo">Modelo<input id="cfgModelo" value="claude-sonnet-5-5"></label>
+        <p class="dica" style="margin:0">A análise das fotos já vem incluída no aplicativo. Digite o código de licença fornecido pela Angelu's Sistemas.</p>
+        <label class="campo">Código de licença<input id="cfgLicenca" autocomplete="off" autocapitalize="characters" placeholder="Ex.: AGRO-0001"></label>
       </div>
       <button class="btn" id="btnSalvarCfg">Salvar configurações</button>
     </section>
@@ -220,12 +219,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);outline-o
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAX_FOTOS = 8;
+const SERVIDOR_IA = 'https://relatorio-agro.caiodocumentos12.workers.dev/';
 
 /* ---------- configurações ---------- */
 const CFG_KEY = 'agro_config_v1';
 let cfg = {};
 try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch(e) { cfg = {}; }
-cfg = Object.assign({ nome:'', titulo:'Engenheiro Agrônomo', crea:'', tel:'', email:'', marca:'', chave:'', modelo:'claude-sonnet-5-5', logo:'', logoW:0, logoH:0, proximo:1 }, cfg);
+cfg = Object.assign({ nome:'', titulo:'Engenheiro Agrônomo', crea:'', tel:'', email:'', marca:'', licenca:'', logo:'', logoW:0, logoH:0, proximo:1 }, cfg);
 function salvarCfg(){ try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch(e){ alert('Não foi possível salvar as configurações. A logo pode ser grande demais.'); } }
 
 /* ---------- banco local (IndexedDB) ---------- */
@@ -272,7 +272,7 @@ $('btnConfig').onclick = () => { carregarCfgTela(); mostrar('config'); };
 function carregarCfgTela(){
   $('cfgNome').value = cfg.nome; $('cfgTitulo').value = cfg.titulo; $('cfgCrea').value = cfg.crea;
   $('cfgTel').value = cfg.tel; $('cfgEmail').value = cfg.email; $('cfgMarca').value = cfg.marca;
-  $('cfgChave').value = cfg.chave; $('cfgModelo').value = cfg.modelo;
+  $('cfgLicenca').value = cfg.licenca || '';
   $('logoPrev').innerHTML = cfg.logo ? '<img alt="Logo" src="' + cfg.logo + '">' : 'LOGO';
 }
 $('logoArq').onchange = async e => {
@@ -286,7 +286,7 @@ $('btnTiraLogo').onclick = () => { cfg.logo = ''; cfg.logoW = cfg.logoH = 0; $('
 $('btnSalvarCfg').onclick = () => {
   cfg.nome = $('cfgNome').value.trim(); cfg.titulo = $('cfgTitulo').value.trim() || 'Engenheiro Agrônomo';
   cfg.crea = $('cfgCrea').value.trim(); cfg.tel = $('cfgTel').value.trim(); cfg.email = $('cfgEmail').value.trim();
-  cfg.marca = $('cfgMarca').value.trim(); cfg.chave = $('cfgChave').value.trim(); cfg.modelo = $('cfgModelo').value.trim() || 'claude-sonnet-5-5';
+  cfg.marca = $('cfgMarca').value.trim(); cfg.licenca = $('cfgLicenca').value.trim().toUpperCase();
   salvarCfg(); mostrar('inicio');
 };
 
@@ -405,7 +405,7 @@ function carregando(on, txt){ $('carregando').classList.toggle('on', on); if (tx
 $('btnAnalisar').onclick = async () => {
   lerFormulario();
   if (!rel.fotos.length) { alert('Tire pelo menos uma foto.'); return; }
-  if (!cfg.chave) { alert('Falta a chave de acesso da IA nas configurações. Você também pode tocar em "Preencher sem a IA".'); return; }
+  if (!cfg.licenca) { alert('Falta o código de licença nas configurações (engrenagem). Você também pode tocar em "Preencher sem a IA".'); return; }
   carregando(true, 'Analisando ' + rel.fotos.length + (rel.fotos.length === 1 ? ' foto...' : ' fotos...'));
   try {
     const r = await analisarIA();
@@ -427,27 +427,21 @@ async function analisarIA(){
     'Responda SOMENTE com um JSON válido, sem nenhum texto fora dele, neste formato:\n' +
     '{"problema":"nome popular do principal problema, ou Nenhum problema visível","nome_cientifico":"nome científico ou vazio","descricao":"o que se vê nas fotos que sustenta o diagnóstico, em 2 a 4 frases","nivel":"Baixo ou Médio ou Alto ou Não se aplica","confianca":"alta ou média ou baixa","outros_possiveis":["outros diagnósticos possíveis"],"recomendacoes":["ações práticas de manejo e monitoramento, sem indicar dose de produto"],"legendas":["legenda curta para cada foto, na mesma ordem das fotos"]}\n' +
     'Se as fotos não permitirem um diagnóstico seguro, diga isso na descrição e use confiança baixa.';
-  const conteudo = rel.fotos.map(f => ({ type:'image', source:{ type:'base64', media_type:'image/jpeg', data: f.dados.split(',')[1] } }));
-  conteudo.push({ type:'text', text: pedido });
   let resp;
   try {
-    resp = await fetch('https://api.anthropic.com/v1/messages', {
+    resp = await fetch(SERVIDOR_IA, {
       method: 'POST',
-      headers: { 'content-type':'application/json', 'x-api-key': cfg.chave, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
-      body: JSON.stringify({ model: cfg.modelo, max_tokens: 1500, messages: [{ role:'user', content: conteudo }] })
+      headers: { 'content-type':'application/json' },
+      body: JSON.stringify({ licenca: cfg.licenca, pedido: pedido, fotos: rel.fotos.map(f => f.dados.split(',')[1]) })
     });
   } catch (e) { throw new Error('Sem conexão com a internet, ou a conexão caiu. Tente de novo.'); }
+  let j = {}; try { j = await resp.json(); } catch(e) {}
   if (!resp.ok) {
-    let det = ''; try { det = (await resp.json()).error?.message || ''; } catch(e) {}
-    if (resp.status === 401) throw new Error('A chave de acesso da IA está errada. Confira nas configurações.');
-    if (resp.status === 402 || /credit|balance/i.test(det)) throw new Error('A conta da IA está sem crédito. É preciso recarregar no console.anthropic.com.');
-    if (resp.status === 404 || /model/i.test(det)) throw new Error('O modelo de IA informado nas configurações não foi encontrado.');
-    if (resp.status === 429) throw new Error('Muitos pedidos seguidos. Espere um minuto e tente de novo.');
+    if (j.erro) throw new Error(j.erro);
     if (resp.status === 413) throw new Error('As fotos ficaram grandes demais. Tente com menos fotos.');
-    throw new Error('A IA não respondeu (erro ' + resp.status + '). Tente de novo em instantes.');
+    throw new Error('O servidor da IA não respondeu (erro ' + resp.status + '). Tente de novo em instantes.');
   }
-  const j = await resp.json();
-  const texto = (j.content || []).map(c => c.text || '').join('');
+  const texto = String(j.texto || '');
   const a = texto.indexOf('{'), b = texto.lastIndexOf('}');
   if (a < 0 || b < a) throw new Error('A IA respondeu num formato inesperado. Tente de novo.');
   try { return JSON.parse(texto.slice(a, b + 1)); } catch(e) { throw new Error('A IA respondeu num formato inesperado. Tente de novo.'); }
