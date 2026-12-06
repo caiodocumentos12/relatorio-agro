@@ -610,14 +610,6 @@ function gerarPDF(r){
   // observações
   if (r.obs) { titulo('OBSERVAÇÕES DO AGRÔNOMO'); paragrafo(r.obs, 10, [62,76,66]); y += 3; }
 
-  // assinatura
-  if (y > H - 46) { doc.addPage(); y = M; }
-  const ya = H - 36;
-  doc.setDrawColor(...TXT); doc.setLineWidth(0.3); doc.line(M, ya, M + 80, ya);
-  doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(...TXT);
-  doc.text(limpar(cfg.nome), M + 40, ya + 5, { align:'center' });
-  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...SUAVE);
-  doc.text(limpar(cfg.titulo + (cfg.crea ? ' · CREA ' + cfg.crea : '')), M + 40, ya + 9.5, { align:'center' });
 
   // marca d'água e rodapé em todas as páginas
   const marca = limpar((cfg.marca || cfg.nome || '').toUpperCase());
