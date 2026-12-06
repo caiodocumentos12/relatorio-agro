@@ -91,11 +91,41 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);outline-o
     <!-- INÍCIO -->
     <section class="tela" id="tela-inicio">
       <button class="btn" id="btnNovo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo relatório</button>
+      <button class="btn sec" id="btnProdutores"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5.5-5-6.5"/></svg>Produtores (cadastro)</button>
       <div style="display:flex;gap:10px">
         <input type="search" id="busca" placeholder="Buscar por produtor ou fazenda">
       </div>
       <h2>Relatórios feitos</h2>
       <div class="lista" id="lista"></div>
+    </section>
+
+    <!-- PRODUTORES -->
+    <section class="tela" id="tela-produtores">
+      <button class="btn" id="btnNovoProd"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo produtor</button>
+      <input type="search" id="buscaProd" placeholder="Buscar produtor ou fazenda">
+      <div class="lista" id="listaProd"></div>
+    </section>
+
+    <!-- FICHA DO PRODUTOR -->
+    <section class="tela" id="tela-produtor">
+      <div class="caixa" id="cardProd"></div>
+      <button class="btn" id="btnRelProd"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo relatório para este produtor</button>
+      <h2>Relatórios deste produtor</h2>
+      <div class="lista" id="relsProd"></div>
+      <div class="caixa">
+        <h2>Dados do produtor</h2>
+        <label class="campo">Nome<input id="pNome" placeholder="Nome do produtor"></label>
+        <div class="grade2">
+          <label class="campo">WhatsApp<input id="pTel" inputmode="tel" placeholder="(00) 00000-0000"></label>
+          <label class="campo">Cidade<input id="pCidade" placeholder="Cidade - UF"></label>
+        </div>
+        <h2 style="font-size:14px;margin-top:4px">Fazendas</h2>
+        <div class="legendas" id="fazendasProd"></div>
+        <button class="btn sec" id="btnAddFaz" type="button">+ Adicionar fazenda</button>
+        <label class="campo">Observações<textarea id="pObs" placeholder="Anotações sobre o produtor"></textarea></label>
+        <button class="btn" id="btnSalvarProd" type="button">Salvar cadastro</button>
+      </div>
+      <button class="btn perigo" id="btnExcluirProd" type="button">Excluir produtor</button>
     </section>
 
     <!-- CONFIGURAÇÕES -->
@@ -132,8 +162,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);outline-o
     <!-- PASSO 1 -->
     <section class="tela" id="tela-passo1">
       <h2>Dados da visita</h2>
-      <label class="campo">Produtor<input id="fProdutor" placeholder="Nome do produtor"></label>
-      <label class="campo">Fazenda<input id="fFazenda" placeholder="Nome da fazenda"></label>
+      <label class="campo">Produtor<input id="fProdutor" list="listaProdutores" autocomplete="off" placeholder="Nome do produtor"></label>
+      <datalist id="listaProdutores"></datalist>
+      <div class="dica" id="dicaProdutor" style="margin-top:-6px"></div>
+      <label class="campo">Fazenda<input id="fFazenda" list="listaFazendas" autocomplete="off" placeholder="Nome da fazenda"></label>
+      <datalist id="listaFazendas"></datalist>
       <div class="grade2">
         <label class="campo">Data da visita<input id="fData" type="date"></label>
         <label class="campo">Município<input id="fMunicipio" placeholder="Cidade - UF"></label>
@@ -153,7 +186,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);outline-o
     <!-- PASSO 2 -->
     <section class="tela" id="tela-passo2">
       <div class="grade2">
-        <label class="campo">Nome do talhão<input id="fTalhao" placeholder="Ex.: T-04"></label>
+        <label class="campo">Nome do talhão<input id="fTalhao" list="listaTalhoesConhecidos" autocomplete="off" placeholder="Ex.: T-04"></label>
+        <datalist id="listaTalhoesConhecidos"></datalist>
         <label class="campo">Cultura
           <input id="fCultura" list="culturas" placeholder="Ex.: Soja">
           <datalist id="culturas"><option>Soja</option><option>Milho</option><option>Algodão</option><option>Feijão</option><option>Arroz</option><option>Sorgo</option><option>Cana-de-açúcar</option><option>Pastagem</option><option>Café</option><option>Hortaliças</option><option>Frutíferas</option></datalist>
@@ -241,8 +275,12 @@ function salvarCfg(){ try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); 
 let db;
 function abrirBanco(){
   return new Promise((ok, erro) => {
-    const r = indexedDB.open('relatorio_agronomico', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('relatorios', { keyPath: 'id' });
+    const r = indexedDB.open('relatorio_agronomico', 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('relatorios')) d.createObjectStore('relatorios', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('produtores')) d.createObjectStore('produtores', { keyPath: 'id' });
+    };
     r.onsuccess = () => { db = r.result; ok(); };
     r.onerror = () => erro(r.error);
   });
@@ -251,11 +289,17 @@ function tx(modo){ return db.transaction('relatorios', modo).objectStore('relato
 const salvarRel = rel => new Promise((ok, erro) => { const r = tx('readwrite').put(rel); r.onsuccess = ok; r.onerror = () => erro(r.error); });
 const todosRel = () => new Promise((ok, erro) => { const r = tx('readonly').getAll(); r.onsuccess = () => ok(r.result || []); r.onerror = () => erro(r.error); });
 const apagarRel = id => new Promise((ok, erro) => { const r = tx('readwrite').delete(id); r.onsuccess = ok; r.onerror = () => erro(r.error); });
+function txp(modo){ return db.transaction('produtores', modo).objectStore('produtores'); }
+const salvarProdDB = p => new Promise((ok, erro) => { const r = txp('readwrite').put(p); r.onsuccess = ok; r.onerror = () => erro(r.error); });
+const todosProd = () => new Promise((ok, erro) => { const r = txp('readonly').getAll(); r.onsuccess = () => ok(r.result || []); r.onerror = () => erro(r.error); });
+const apagarProdDB = id => new Promise((ok, erro) => { const r = txp('readwrite').delete(id); r.onsuccess = ok; r.onerror = () => erro(r.error); });
 
 /* ---------- navegação ---------- */
 const TELAS = {
   inicio:{ t:'Relatório Agronômico', s:"Angelu's Sistemas", voltar:null, passo:0 },
   config:{ t:'Configurações', s:'Dados do agrônomo', voltar:'inicio', passo:0 },
+  produtores:{ t:'Produtores', s:'Cadastro de clientes', voltar:'inicio', passo:0 },
+  produtor:{ t:'Produtor', s:'Ficha e relatórios', voltar:'produtores', passo:0 },
   passo1:{ t:'Dados da visita', s:'Passo 1 de 3', voltar:'inicio', passo:1 },
   talhoes:{ t:'Talhões da visita', s:'Passo 2 de 3', voltar:'passo1', passo:2 },
   passo2:{ t:'Talhão', s:'Passo 3 de 3 · fotos', voltar:'talhoes', passo:3 },
@@ -275,6 +319,10 @@ function mostrar(nome){
   window.scrollTo(0, 0);
   if (nome === 'inicio') listar();
   if (nome === 'talhoes') renderTalhoes();
+  if (nome === 'produtores') listarProd();
+  if (nome === 'passo1') atualizarSugestoes();
+  if (nome === 'passo2') sugerirTalhoes();
+  if (nome === 'produtor' && prodAtual) $('titulo').textContent = prodAtual.nome || 'Novo produtor';
   if ((nome === 'passo2' || nome === 'passo3') && tal) $('titulo').textContent = tal.nome || 'Talhão';
 }
 $('btnVoltar').onclick = () => { if (['passo1','talhoes','passo2','passo3'].includes(telaAtual)) lerFormulario(); mostrar(TELAS[telaAtual].voltar); };
@@ -549,6 +597,7 @@ $('btnGerar').onclick = async () => {
   if (pend.length && !confirm('Ainda sem diagnóstico revisado: ' + pend.join(', ') + '. Gerar o relatório mesmo assim?')) return;
   if (!rel.numero) { rel.numero = cfg.proximo || 1; cfg.proximo = rel.numero + 1; salvarCfg(); }
   rel.atualizado = Date.now();
+  try { await garantirProdutor(rel); } catch(e) {}
   try { await salvarRel(rel); } catch(e) { alert('Não foi possível guardar o relatório no aparelho (pouco espaço?). O PDF ainda pode ser gerado.'); }
   $('prontoTexto').textContent = 'Nº ' + String(rel.numero).padStart(4,'0') + ' · ' + rel.produtor + (rel.fazenda ? ' · ' + rel.fazenda : '') + ' · ' + rel.talhoes.length + (rel.talhoes.length === 1 ? ' talhão' : ' talhões');
   mostrar('pronto');
@@ -845,6 +894,151 @@ function desenharLista(){
   });
 }
 $('busca').oninput = desenharLista;
+
+/* ---------- produtores ---------- */
+let prodCache = [];
+let prodAtual = null;
+const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+async function carregarProd(){ try { prodCache = await todosProd(); } catch(e) { prodCache = []; } prodCache.sort((a, b) => norm(a.nome).localeCompare(norm(b.nome))); return prodCache; }
+async function carregarRels(){ try { cache = (await todosRel()).map(migrar); } catch(e) { cache = []; } return cache; }
+const acharProd = nome => prodCache.find(p => norm(p.nome) === norm(nome));
+const relsDoProd = p => cache.filter(r => r.produtorId === p.id || (!r.produtorId && norm(r.produtor) === norm(p.nome))).sort((a, b) => (b.numero || 0) - (a.numero || 0));
+async function garantirProdutor(r){
+  await carregarProd();
+  let p = (r.produtorId && prodCache.find(x => x.id === r.produtorId)) || acharProd(r.produtor);
+  if (!p) { p = { id: 'p' + Date.now(), nome: r.produtor, tel: '', cidade: r.municipio || '', obs: '', fazendas: [], criado: Date.now() }; }
+  if (r.fazenda && !p.fazendas.some(f => norm(f.nome) === norm(r.fazenda))) p.fazendas.push({ nome: r.fazenda, municipio: r.municipio || '' });
+  r.produtorId = p.id;
+  await salvarProdDB(p);
+}
+async function listarProd(){
+  await carregarProd(); await carregarRels();
+  const termo = norm($('buscaProd').value);
+  const L = $('listaProd'); L.innerHTML = '';
+  const itens = prodCache.filter(p => !termo || norm(p.nome + ' ' + p.fazendas.map(f => f.nome).join(' ')).includes(termo));
+  if (!itens.length) { L.innerHTML = '<div class="vazio">' + (prodCache.length ? 'Nenhum produtor encontrado.' : 'Nenhum produtor cadastrado ainda.<br>Eles também entram aqui sozinhos quando você gera um relatório.') + '</div>'; return; }
+  itens.forEach(p => {
+    const rels = relsDoProd(p);
+    const d = document.createElement('button'); d.type = 'button'; d.className = 'item'; d.style.cssText = 'text-align:left;font:inherit;cursor:pointer;width:100%';
+    d.innerHTML = '<div class="item-topo"><div style="display:flex;flex-direction:column;gap:3px"><b>' + esc(p.nome) + '</b><span>' +
+      esc(p.fazendas.map(f => f.nome).join(', ') || 'Sem fazenda cadastrada') + '</span></div><span style="white-space:nowrap;text-align:right">' +
+      rels.length + (rels.length === 1 ? ' relatório' : ' relatórios') + (rels[0] ? '<br>último ' + dataBR(rels[0].data) : '') + '</span></div>';
+    d.onclick = () => abrirProd(p);
+    L.appendChild(d);
+  });
+}
+$('buscaProd').oninput = listarProd;
+$('btnProdutores').onclick = () => mostrar('produtores');
+$('btnNovoProd').onclick = () => abrirProd({ id: 'p' + Date.now(), nome: '', tel: '', cidade: '', obs: '', fazendas: [{ nome: '', municipio: '' }], criado: Date.now(), novo: true });
+function abrirProd(p){
+  prodAtual = JSON.parse(JSON.stringify(p));
+  $('pNome').value = prodAtual.nome; $('pTel').value = prodAtual.tel || ''; $('pCidade').value = prodAtual.cidade || ''; $('pObs').value = prodAtual.obs || '';
+  renderFazendas(); renderFichaProd();
+  $('btnExcluirProd').style.display = prodAtual.novo ? 'none' : 'flex';
+  mostrar('produtor');
+}
+function renderFazendas(){
+  const L = $('fazendasProd'); L.innerHTML = '';
+  if (!prodAtual.fazendas.length) L.innerHTML = '<span class="dica">Nenhuma fazenda. Toque em "+ Adicionar fazenda".</span>';
+  prodAtual.fazendas.forEach((f, i) => {
+    const d = document.createElement('div'); d.className = 'leg';
+    d.innerHTML = '<input placeholder="Nome da fazenda" value="' + esc(f.nome) + '" data-c="nome"><input placeholder="Município" value="' + esc(f.municipio) + '" data-c="municipio" style="max-width:40%">' +
+      '<button type="button" class="icone-btn" aria-label="Remover fazenda" style="background:#F6E3E1;color:#B42318;width:44px;height:44px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+    d.querySelectorAll('input').forEach(inp => inp.oninput = () => { f[inp.dataset.c] = inp.value; });
+    d.querySelector('button').onclick = () => { prodAtual.fazendas.splice(i, 1); renderFazendas(); };
+    L.appendChild(d);
+  });
+}
+$('btnAddFaz').onclick = () => { prodAtual.fazendas.push({ nome: '', municipio: '' }); renderFazendas(); };
+function renderFichaProd(){
+  const p = prodAtual, rels = p.novo ? [] : relsDoProd(p);
+  const nTal = rels.reduce((s, r) => s + r.talhoes.length, 0);
+  const tel = String(p.tel || '').replace(/\D/g, '');
+  $('cardProd').innerHTML = p.novo ? '<b style="font-size:17px">Novo produtor</b><span class="dica">Preencha os dados abaixo e toque em "Salvar cadastro".</span>' :
+    '<div style="display:flex;gap:14px;align-items:center"><div style="width:52px;height:52px;border-radius:50%;background:var(--verde);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0">' + esc((p.nome || '?').trim().charAt(0).toUpperCase()) + '</div>' +
+    '<div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:18px">' + esc(p.nome) + '</b><span class="dica">' + esc([p.cidade, p.tel].filter(Boolean).join(' · ') || 'Sem telefone cadastrado') + '</span></div></div>' +
+    '<div class="grade2" style="grid-template-columns:repeat(3,1fr);text-align:center">' +
+      '<div><b style="font-size:20px;color:var(--verde)">' + p.fazendas.filter(f => f.nome).length + '</b><div class="dica">fazendas</div></div>' +
+      '<div><b style="font-size:20px;color:var(--verde)">' + rels.length + '</b><div class="dica">relatórios</div></div>' +
+      '<div><b style="font-size:20px;color:var(--verde)">' + nTal + '</b><div class="dica">talhões visitados</div></div></div>' +
+    (rels[0] ? '<span class="dica">Última visita: ' + dataBR(rels[0].data) + (rels[0].fazenda ? ' · ' + esc(rels[0].fazenda) : '') + '</span>' : '') +
+    (tel ? '<a class="btn sec" href="https://wa.me/' + (tel.length <= 11 ? '55' : '') + tel + '" target="_blank" rel="noopener">Abrir conversa no WhatsApp</a>' : '');
+  $('btnRelProd').style.display = p.novo ? 'none' : 'flex';
+  const L = $('relsProd'); L.innerHTML = '';
+  if (!rels.length) { L.innerHTML = '<div class="vazio">' + (p.novo ? 'Salve o cadastro para começar.' : 'Nenhum relatório ainda.') + '</div>'; return; }
+  rels.forEach(r => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = '<div class="item-topo"><div style="display:flex;flex-direction:column;gap:3px"><b>' + esc(r.fazenda || 'Sem fazenda') + '</b><span>' +
+      esc(r.talhoes.map(t => t.nome).join(', ')) + '</span><span>' + esc(r.talhoes.map(t => t.problema).filter(Boolean).join(' / ') || 'Sem diagnóstico') + '</span></div>' +
+      '<span style="white-space:nowrap;text-align:right">Nº ' + String(r.numero || 0).padStart(4,'0') + '<br>' + dataBR(r.data) + '</span></div>' +
+      '<div class="item-acoes" style="grid-template-columns:1fr 1fr"><button type="button" data-a="enviar">Enviar PDF</button><button type="button" data-a="editar">Abrir / editar</button></div>';
+    d.querySelector('[data-a=enviar]').onclick = () => compartilhar(r);
+    d.querySelector('[data-a=editar]').onclick = () => { rel = migrar(JSON.parse(JSON.stringify(r))); tal = null; preencherFormulario(); mostrar('talhoes'); };
+    L.appendChild(d);
+  });
+}
+$('btnSalvarProd').onclick = async () => {
+  const nome = $('pNome').value.trim();
+  if (!nome) { alert('Informe o nome do produtor.'); $('pNome').focus(); return; }
+  await carregarProd();
+  const outro = acharProd(nome);
+  if (outro && outro.id !== prodAtual.id) { alert('Já existe um produtor com esse nome. Abra o cadastro dele na lista.'); return; }
+  const antigo = prodCache.find(x => x.id === prodAtual.id);
+  prodAtual.nome = nome; prodAtual.tel = $('pTel').value.trim(); prodAtual.cidade = $('pCidade').value.trim(); prodAtual.obs = $('pObs').value.trim();
+  prodAtual.fazendas = prodAtual.fazendas.map(f => ({ nome: String(f.nome || '').trim(), municipio: String(f.municipio || '').trim() })).filter(f => f.nome);
+  delete prodAtual.novo;
+  try {
+    await salvarProdDB(prodAtual);
+    if (antigo && norm(antigo.nome) !== norm(nome)) {
+      for (const r of relsDoProd(antigo)) { r.produtor = nome; r.produtorId = prodAtual.id; await salvarRel(r); }
+    }
+  } catch(e) { alert('Não foi possível salvar o cadastro.'); return; }
+  await carregarRels(); renderFazendas(); renderFichaProd();
+  $('titulo').textContent = prodAtual.nome; $('btnExcluirProd').style.display = 'flex';
+  alert('Cadastro salvo.');
+};
+$('btnExcluirProd').onclick = async () => {
+  if (!confirm('Excluir o cadastro de ' + prodAtual.nome + '? Os relatórios dele continuam guardados.')) return;
+  await apagarProdDB(prodAtual.id); prodAtual = null; mostrar('produtores');
+};
+$('btnRelProd').onclick = () => {
+  if (!cfg.nome) { alert('Antes do primeiro relatório, preencha os dados do agrônomo nas configurações.'); carregarCfgTela(); mostrar('config'); return; }
+  const p = prodAtual; novo();
+  rel.produtor = p.nome; rel.produtorId = p.id;
+  const faz = p.fazendas.filter(f => f.nome);
+  if (faz.length === 1) { rel.fazenda = faz[0].nome; rel.municipio = faz[0].municipio || ''; }
+  preencherFormulario(); mostrar('passo1');
+};
+
+/* sugestões no relatório */
+async function atualizarSugestoes(){
+  await carregarProd();
+  $('listaProdutores').innerHTML = prodCache.map(p => '<option value="' + esc(p.nome) + '"></option>').join('');
+  sugerirFazendas(false);
+}
+function sugerirFazendas(preencher){
+  const p = acharProd($('fProdutor').value);
+  $('listaFazendas').innerHTML = p ? p.fazendas.map(f => '<option value="' + esc(f.nome) + '"></option>').join('') : '';
+  if (p) {
+    const n = relsDoProd(p).length;
+    $('dicaProdutor').textContent = '✓ Produtor cadastrado · ' + p.fazendas.length + (p.fazendas.length === 1 ? ' fazenda' : ' fazendas') + ' · ' + n + (n === 1 ? ' relatório' : ' relatórios');
+    if (preencher && !$('fFazenda').value && p.fazendas.length === 1) { $('fFazenda').value = p.fazendas[0].nome; if (!$('fMunicipio').value) $('fMunicipio').value = p.fazendas[0].municipio || ''; }
+  } else {
+    $('dicaProdutor').textContent = $('fProdutor').value.trim() ? 'Produtor novo: será cadastrado ao gerar o relatório.' : '';
+  }
+}
+$('fProdutor').addEventListener('input', () => sugerirFazendas(true));
+$('fFazenda').addEventListener('change', () => {
+  const p = acharProd($('fProdutor').value); if (!p) return;
+  const f = p.fazendas.find(x => norm(x.nome) === norm($('fFazenda').value));
+  if (f && f.municipio && !$('fMunicipio').value) $('fMunicipio').value = f.municipio;
+});
+function sugerirTalhoes(){
+  if (!rel) return;
+  const nomes = new Set();
+  cache.map(migrar).filter(r => norm(r.produtor) === norm(rel.produtor) && norm(r.fazenda) === norm(rel.fazenda)).forEach(r => r.talhoes.forEach(t => t.nome && nomes.add(t.nome)));
+  $('listaTalhoesConhecidos').innerHTML = [...nomes].map(n => '<option value="' + esc(n) + '"></option>').join('');
+}
 
 /* ---------- início ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
