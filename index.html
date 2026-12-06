@@ -135,27 +135,36 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);outline-o
       <label class="campo">Produtor<input id="fProdutor" placeholder="Nome do produtor"></label>
       <label class="campo">Fazenda<input id="fFazenda" placeholder="Nome da fazenda"></label>
       <div class="grade2">
-        <label class="campo">Talhão<input id="fTalhao" placeholder="Ex.: T-04"></label>
+        <label class="campo">Data da visita<input id="fData" type="date"></label>
+        <label class="campo">Município<input id="fMunicipio" placeholder="Cidade - UF"></label>
+      </div>
+      <button class="btn" id="btnIrFotos">Continuar para os talhões</button>
+    </section>
+
+    <!-- TALHÕES -->
+    <section class="tela" id="tela-talhoes">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Talhões desta visita</h2><span class="dica" id="qtdTalhoes"></span></div>
+      <div class="lista" id="listaTalhoes"></div>
+      <button class="btn sec" id="btnAddTalhao"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar talhão</button>
+      <label class="campo">Observações gerais da visita (opcional)<textarea id="fObsGeral" placeholder="Ex.: condições do tempo, recomendações para a fazenda toda"></textarea></label>
+      <button class="btn" id="btnGerar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Gerar relatório da visita</button>
+    </section>
+
+    <!-- PASSO 2 -->
+    <section class="tela" id="tela-passo2">
+      <div class="grade2">
+        <label class="campo">Nome do talhão<input id="fTalhao" placeholder="Ex.: T-04"></label>
         <label class="campo">Cultura
           <input id="fCultura" list="culturas" placeholder="Ex.: Soja">
           <datalist id="culturas"><option>Soja</option><option>Milho</option><option>Algodão</option><option>Feijão</option><option>Arroz</option><option>Sorgo</option><option>Cana-de-açúcar</option><option>Pastagem</option><option>Café</option><option>Hortaliças</option><option>Frutíferas</option></datalist>
         </label>
-      </div>
-      <div class="grade2">
-        <label class="campo">Data da visita<input id="fData" type="date"></label>
-        <label class="campo">Município<input id="fMunicipio" placeholder="Cidade - UF"></label>
       </div>
       <div class="info">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
         <div style="flex:1"><b id="gpsTitulo">Localização</b><div id="gpsTexto">Ainda não capturada</div></div>
         <button class="btn sec" id="btnGps" style="width:auto;padding:0 14px;height:44px;font-size:14px">Capturar</button>
       </div>
-      <button class="btn" id="btnIrFotos">Continuar para as fotos</button>
-    </section>
-
-    <!-- PASSO 2 -->
-    <section class="tela" id="tela-passo2">
-      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Fotos da lavoura</h2><span class="dica" id="qtdFotos">0 fotos</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Fotos deste talhão</h2><span class="dica" id="qtdFotos">0 fotos</span></div>
       <div class="fotos" id="fotos"></div>
       <input type="file" id="arqCamera" accept="image/*" capture="environment" style="display:none">
       <input type="file" id="arqGaleria" accept="image/*" multiple style="display:none">
@@ -192,7 +201,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--verde);outline-o
         <div class="legendas" id="legendas"></div>
       </div>
       <div class="aviso"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:1px"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>A IA só sugere. Confira e corrija antes de aprovar: a palavra final é do agrônomo.</span></div>
-      <button class="btn" id="btnAprovar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Aprovar e gerar relatório</button>
+      <button class="btn" id="btnAprovar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Salvar talhão e voltar à lista</button>
     </section>
 
     <!-- PRONTO -->
@@ -247,9 +256,10 @@ const apagarRel = id => new Promise((ok, erro) => { const r = tx('readwrite').de
 const TELAS = {
   inicio:{ t:'Relatório Agronômico', s:"Angelu's Sistemas", voltar:null, passo:0 },
   config:{ t:'Configurações', s:'Dados do agrônomo', voltar:'inicio', passo:0 },
-  passo1:{ t:'Novo relatório', s:'Passo 1 de 3', voltar:'inicio', passo:1 },
-  passo2:{ t:'Fotos da lavoura', s:'Passo 2 de 3', voltar:'passo1', passo:2 },
-  passo3:{ t:'Revisar diagnóstico', s:'Passo 3 de 3', voltar:'passo2', passo:3 },
+  passo1:{ t:'Dados da visita', s:'Passo 1 de 3', voltar:'inicio', passo:1 },
+  talhoes:{ t:'Talhões da visita', s:'Passo 2 de 3', voltar:'passo1', passo:2 },
+  passo2:{ t:'Talhão', s:'Passo 3 de 3 · fotos', voltar:'talhoes', passo:3 },
+  passo3:{ t:'Revisar diagnóstico', s:'Passo 3 de 3 · diagnóstico', voltar:'passo2', passo:3 },
   pronto:{ t:'Relatório pronto', s:'Enviar para o produtor', voltar:'inicio', passo:0 }
 };
 let telaAtual = 'inicio';
@@ -264,8 +274,10 @@ function mostrar(nome){
   [...$('passos').children].forEach((d, i) => d.classList.toggle('on', i < t.passo));
   window.scrollTo(0, 0);
   if (nome === 'inicio') listar();
+  if (nome === 'talhoes') renderTalhoes();
+  if ((nome === 'passo2' || nome === 'passo3') && tal) $('titulo').textContent = tal.nome || 'Talhão';
 }
-$('btnVoltar').onclick = () => { if (telaAtual === 'passo3' || telaAtual === 'passo2' || telaAtual === 'passo1') lerFormulario(); mostrar(TELAS[telaAtual].voltar); };
+$('btnVoltar').onclick = () => { if (['passo1','talhoes','passo2','passo3'].includes(telaAtual)) lerFormulario(); mostrar(TELAS[telaAtual].voltar); };
 $('btnConfig').onclick = () => { carregarCfgTela(); mostrar('config'); };
 
 /* ---------- tela de configurações ---------- */
@@ -309,76 +321,130 @@ function comprimir(file, max = 1280, tipo = 'image/jpeg'){
 }
 
 /* ---------- relatório atual ---------- */
-let rel = null;
+let rel = null;   // a visita (fazenda)
+let tal = null;   // o talhão aberto
 function hoje(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function dataBR(iso){ if (!iso) return ''; const [a,m,d] = iso.split('-'); return d + '/' + m + '/' + a; }
 function novo(){
-  rel = { id: 'r' + Date.now(), numero: null, produtor:'', fazenda:'', talhao:'', cultura:'', data: hoje(), municipio:'', gps:null,
-          fotos:[], obs:'', problema:'', cientifico:'', descricao:'', nivel:'', recomendacoes:'', iaUsada:false, criado: Date.now() };
+  rel = { id: 'r' + Date.now(), numero: null, produtor:'', fazenda:'', data: hoje(), municipio:'', obsGeral:'', talhoes:[], criado: Date.now() };
+  tal = null;
+}
+function novoTalhao(){
+  const ant = rel.talhoes[rel.talhoes.length - 1];
+  return { id: 't' + Date.now(), nome: 'Talhão ' + (rel.talhoes.length + 1), cultura: ant ? ant.cultura : '', gps: null, fotos: [], obs: '',
+           problema:'', cientifico:'', descricao:'', nivel:'', recomendacoes:'', iaUsada:false, pronto:false };
+}
+// relatórios antigos (um talhão só) viram o novo formato
+function migrar(r){
+  if (!Array.isArray(r.talhoes)) {
+    r.talhoes = [{ id:'t1', nome: r.talhao || 'Talhão 1', cultura: r.cultura || '', gps: r.gps || null, fotos: r.fotos || [], obs: r.obs || '',
+      problema: r.problema || '', cientifico: r.cientifico || '', descricao: r.descricao || '', nivel: r.nivel || '', recomendacoes: r.recomendacoes || '',
+      iaUsada: !!r.iaUsada, pronto: true }];
+    r.obsGeral = r.obsGeral || '';
+  }
+  return r;
 }
 function preencherFormulario(){
-  $('fProdutor').value = rel.produtor; $('fFazenda').value = rel.fazenda; $('fTalhao').value = rel.talhao;
-  $('fCultura').value = rel.cultura; $('fData').value = rel.data; $('fMunicipio').value = rel.municipio;
-  $('fObs').value = rel.obs;
+  $('fProdutor').value = rel.produtor; $('fFazenda').value = rel.fazenda;
+  $('fData').value = rel.data; $('fMunicipio').value = rel.municipio; $('fObsGeral').value = rel.obsGeral || '';
+  if (tal) preencherTalhao();
+}
+function preencherTalhao(){
+  $('fTalhao').value = tal.nome; $('fCultura').value = tal.cultura; $('fObs').value = tal.obs;
   mostrarGps(); renderFotos();
-  $('dProblema').value = rel.problema; $('dCientifico').value = rel.cientifico; $('dDescricao').value = rel.descricao;
-  $('dRecom').value = rel.recomendacoes; marcarNivel(rel.nivel); $('dExtra').textContent = '';
+  $('dProblema').value = tal.problema; $('dCientifico').value = tal.cientifico; $('dDescricao').value = tal.descricao;
+  $('dRecom').value = tal.recomendacoes; marcarNivel(tal.nivel); $('dExtra').textContent = '';
 }
 function lerFormulario(){
   if (!rel) return;
-  rel.produtor = $('fProdutor').value.trim(); rel.fazenda = $('fFazenda').value.trim(); rel.talhao = $('fTalhao').value.trim();
-  rel.cultura = $('fCultura').value.trim(); rel.data = $('fData').value || hoje(); rel.municipio = $('fMunicipio').value.trim();
-  rel.obs = $('fObs').value.trim();
-  rel.problema = $('dProblema').value.trim(); rel.cientifico = $('dCientifico').value.trim(); rel.descricao = $('dDescricao').value.trim();
-  rel.recomendacoes = $('dRecom').value.trim();
-  document.querySelectorAll('#legendas input').forEach((inp, i) => { if (rel.fotos[i]) rel.fotos[i].legenda = inp.value.trim(); });
+  rel.produtor = $('fProdutor').value.trim(); rel.fazenda = $('fFazenda').value.trim();
+  rel.data = $('fData').value || hoje(); rel.municipio = $('fMunicipio').value.trim(); rel.obsGeral = $('fObsGeral').value.trim();
+  if (!tal) return;
+  tal.nome = $('fTalhao').value.trim() || tal.nome; tal.cultura = $('fCultura').value.trim(); tal.obs = $('fObs').value.trim();
+  if (telaAtual === 'passo3') {
+    tal.problema = $('dProblema').value.trim(); tal.cientifico = $('dCientifico').value.trim(); tal.descricao = $('dDescricao').value.trim();
+    tal.recomendacoes = $('dRecom').value.trim();
+    document.querySelectorAll('#legendas input').forEach((inp, i) => { if (tal.fotos[i]) tal.fotos[i].legenda = inp.value.trim(); });
+  }
 }
 
 $('btnNovo').onclick = () => {
   if (!cfg.nome) { alert('Antes do primeiro relatório, preencha os dados do agrônomo nas configurações.'); carregarCfgTela(); mostrar('config'); return; }
-  novo(); preencherFormulario(); mostrar('passo1'); capturarGps(true);
+  novo(); preencherFormulario(); mostrar('passo1');
+};
+
+/* ---------- talhões ---------- */
+function renderTalhoes(){
+  const L = $('listaTalhoes'); L.innerHTML = '';
+  $('fObsGeral').value = rel.obsGeral || '';
+  $('qtdTalhoes').textContent = rel.talhoes.length + (rel.talhoes.length === 1 ? ' talhão' : ' talhões');
+  if (!rel.talhoes.length) { L.innerHTML = '<div class="vazio">Nenhum talhão ainda.<br>Toque em "Adicionar talhão" para começar.</div>'; return; }
+  rel.talhoes.forEach((t, i) => {
+    const d = document.createElement('div'); d.className = 'item';
+    const ok = t.pronto && (t.problema || t.descricao);
+    d.innerHTML = '<div class="item-topo"><div style="display:flex;flex-direction:column;gap:3px"><b>' + esc(t.nome) + '</b><span>' +
+      esc([t.cultura, t.fotos.length + (t.fotos.length === 1 ? ' foto' : ' fotos')].filter(Boolean).join(' · ')) + '</span><span>' +
+      esc(t.problema ? t.problema + (t.nivel ? ' · ' + t.nivel : '') : 'Sem diagnóstico ainda') + '</span></div>' +
+      '<span style="white-space:nowrap;font-weight:600;color:' + (ok ? '#2E6B3F' : '#8A3F06') + '">' + (ok ? '✓ Pronto' : 'Pendente') + '</span></div>' +
+      '<div class="item-acoes" style="grid-template-columns:2fr 1fr"><button type="button" data-a="abrir">' + (ok ? 'Abrir / editar' : 'Continuar') + '</button><button type="button" class="del" data-a="apagar">Excluir</button></div>';
+    d.querySelector('[data-a=abrir]').onclick = () => abrirTalhao(i);
+    d.querySelector('[data-a=apagar]').onclick = () => { if (confirm('Excluir o ' + t.nome + ' desta visita?')) { rel.talhoes.splice(i, 1); renderTalhoes(); } };
+    L.appendChild(d);
+  });
+}
+function abrirTalhao(i){
+  lerFormulario();
+  tal = rel.talhoes[i]; preencherTalhao(); mostrar('passo2');
+  if (!tal.gps) capturarGps(true);
+}
+$('btnAddTalhao').onclick = () => {
+  lerFormulario();
+  rel.talhoes.push(novoTalhao());
+  abrirTalhao(rel.talhoes.length - 1);
 };
 
 /* ---------- GPS ---------- */
 function mostrarGps(){
-  if (rel && rel.gps) { $('gpsTitulo').textContent = 'Localização capturada'; $('gpsTexto').textContent = rel.gps.lat.toFixed(6) + ', ' + rel.gps.lon.toFixed(6) + (rel.gps.prec ? '  (±' + Math.round(rel.gps.prec) + ' m)' : ''); $('btnGps').textContent = 'Atualizar'; }
+  if (tal && tal.gps) { $('gpsTitulo').textContent = 'Localização capturada'; $('gpsTexto').textContent = tal.gps.lat.toFixed(6) + ', ' + tal.gps.lon.toFixed(6) + (tal.gps.prec ? '  (±' + Math.round(tal.gps.prec) + ' m)' : ''); $('btnGps').textContent = 'Atualizar'; }
   else { $('gpsTitulo').textContent = 'Localização'; $('gpsTexto').textContent = 'Ainda não capturada'; $('btnGps').textContent = 'Capturar'; }
 }
 function capturarGps(silencioso){
   if (!navigator.geolocation) { if (!silencioso) alert('Este aparelho não informa a localização.'); return; }
   $('gpsTexto').textContent = 'Buscando sinal do GPS...';
+  const alvo = tal;
   navigator.geolocation.getCurrentPosition(p => {
-    if (!rel) return; rel.gps = { lat: p.coords.latitude, lon: p.coords.longitude, prec: p.coords.accuracy }; mostrarGps();
+    if (!alvo) return; alvo.gps = { lat: p.coords.latitude, lon: p.coords.longitude, prec: p.coords.accuracy }; if (alvo === tal) mostrarGps();
   }, () => { mostrarGps(); if (!silencioso) alert('Não foi possível pegar a localização. Verifique se o GPS está ligado e se o navegador tem permissão.'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
 }
 $('btnGps').onclick = () => capturarGps(false);
 $('btnIrFotos').onclick = () => {
   lerFormulario();
   if (!rel.produtor) { alert('Informe o nome do produtor.'); $('fProdutor').focus(); return; }
-  mostrar('passo2');
+  if (!rel.talhoes.length) { rel.talhoes.push(novoTalhao()); abrirTalhao(0); return; }
+  mostrar('talhoes');
 };
 
 /* ---------- fotos ---------- */
 function renderFotos(){
   const g = $('fotos'); g.innerHTML = '';
-  rel.fotos.forEach((f, i) => {
+  tal.fotos.forEach((f, i) => {
     const d = document.createElement('div'); d.className = 'foto';
     d.innerHTML = '<img alt="Foto ' + (i+1) + '" src="' + f.dados + '"><button type="button" aria-label="Remover foto ' + (i+1) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
-    d.querySelector('button').onclick = () => { rel.fotos.splice(i, 1); renderFotos(); };
+    d.querySelector('button').onclick = () => { tal.fotos.splice(i, 1); renderFotos(); };
     g.appendChild(d);
   });
-  if (rel.fotos.length < MAX_FOTOS) {
+  if (tal.fotos.length < MAX_FOTOS) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'add-foto';
     b.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto';
     b.onclick = () => $('arqCamera').click();
     g.appendChild(b);
   }
-  $('qtdFotos').textContent = rel.fotos.length + (rel.fotos.length === 1 ? ' foto' : ' fotos');
+  $('qtdFotos').textContent = tal.fotos.length + (tal.fotos.length === 1 ? ' foto' : ' fotos');
 }
 async function adicionarArquivos(lista){
-  const arqs = [...lista].slice(0, MAX_FOTOS - rel.fotos.length);
-  if (lista.length > arqs.length) alert('Limite de ' + MAX_FOTOS + ' fotos por relatório.');
-  for (const a of arqs) { try { rel.fotos.push(await comprimir(a)); } catch(e) { alert('Uma das imagens não pôde ser aberta.'); } }
+  const arqs = [...lista].slice(0, MAX_FOTOS - tal.fotos.length);
+  if (lista.length > arqs.length) alert('Limite de ' + MAX_FOTOS + ' fotos por talhão.');
+  for (const a of arqs) { try { tal.fotos.push(await comprimir(a)); } catch(e) { alert('Uma das imagens não pôde ser aberta.'); } }
   renderFotos();
 }
 $('arqCamera').onchange = e => { adicionarArquivos(e.target.files); e.target.value = ''; };
@@ -404,16 +470,16 @@ $('btnMic').onclick = () => {
 function carregando(on, txt){ $('carregando').classList.toggle('on', on); if (txt) $('carregandoTexto').textContent = txt; }
 $('btnAnalisar').onclick = async () => {
   lerFormulario();
-  if (!rel.fotos.length) { alert('Tire pelo menos uma foto.'); return; }
+  if (!tal.fotos.length) { alert('Tire pelo menos uma foto.'); return; }
   if (!cfg.licenca) { alert('Falta o código de licença nas configurações (engrenagem). Você também pode tocar em "Preencher sem a IA".'); return; }
-  carregando(true, 'Analisando ' + rel.fotos.length + (rel.fotos.length === 1 ? ' foto...' : ' fotos...'));
+  carregando(true, 'Analisando ' + tal.fotos.length + (tal.fotos.length === 1 ? ' foto...' : ' fotos...'));
   try {
     const r = await analisarIA();
-    rel.problema = r.problema || ''; rel.cientifico = r.nome_cientifico || ''; rel.descricao = r.descricao || '';
-    rel.nivel = ['Baixo','Médio','Alto','Não se aplica'].includes(r.nivel) ? r.nivel : '';
-    rel.recomendacoes = Array.isArray(r.recomendacoes) ? r.recomendacoes.join('\n') : (r.recomendacoes || '');
-    (r.legendas || []).forEach((l, i) => { if (rel.fotos[i] && !rel.fotos[i].legenda) rel.fotos[i].legenda = l; });
-    rel.iaUsada = true;
+    tal.problema = r.problema || ''; tal.cientifico = r.nome_cientifico || ''; tal.descricao = r.descricao || '';
+    tal.nivel = ['Baixo','Médio','Alto','Não se aplica'].includes(r.nivel) ? r.nivel : '';
+    tal.recomendacoes = Array.isArray(r.recomendacoes) ? r.recomendacoes.join('\n') : (r.recomendacoes || '');
+    (r.legendas || []).forEach((l, i) => { if (tal.fotos[i] && !tal.fotos[i].legenda) tal.fotos[i].legenda = l; });
+    tal.iaUsada = true;
     irParaPasso3(r);
   } catch (e) {
     alert(e.message || 'Não foi possível analisar agora.');
@@ -421,8 +487,8 @@ $('btnAnalisar').onclick = async () => {
 };
 async function analisarIA(){
   const pedido = 'Você é um assistente de agronomia que ajuda um engenheiro agrônomo numa visita técnica no Brasil. Analise as fotos da lavoura.\n' +
-    'Cultura informada: ' + (rel.cultura || 'não informada') + '.\n' +
-    'Observação do agrônomo: ' + (rel.obs || 'nenhuma') + '.\n' +
+    'Cultura informada: ' + (tal.cultura || 'não informada') + '.\n' +
+    'Observação do agrônomo: ' + (tal.obs || 'nenhuma') + '.\n' +
     'Identifique pragas, doenças, deficiências nutricionais, plantas daninhas ou outros problemas visíveis. Escreva em português do Brasil, de forma técnica e objetiva.\n' +
     'Responda SOMENTE com um JSON válido, sem nenhum texto fora dele, neste formato:\n' +
     '{"problema":"nome popular do principal problema, ou Nenhum problema visível","nome_cientifico":"nome científico ou vazio","descricao":"o que se vê nas fotos que sustenta o diagnóstico, em 2 a 4 frases","nivel":"Baixo ou Médio ou Alto ou Não se aplica","confianca":"alta ou média ou baixa","outros_possiveis":["outros diagnósticos possíveis"],"recomendacoes":["ações práticas de manejo e monitoramento, sem indicar dose de produto"],"legendas":["legenda curta para cada foto, na mesma ordem das fotos"]}\n' +
@@ -432,7 +498,7 @@ async function analisarIA(){
     resp = await fetch(SERVIDOR_IA, {
       method: 'POST',
       headers: { 'content-type':'application/json' },
-      body: JSON.stringify({ licenca: cfg.licenca, pedido: pedido, fotos: rel.fotos.map(f => f.dados.split(',')[1]) })
+      body: JSON.stringify({ licenca: cfg.licenca, pedido: pedido, fotos: tal.fotos.map(f => f.dados.split(',')[1]) })
     });
   } catch (e) { throw new Error('Sem conexão com a internet, ou a conexão caiu. Tente de novo.'); }
   let j = {}; try { j = await resp.json(); } catch(e) {}
@@ -446,10 +512,10 @@ async function analisarIA(){
   if (a < 0 || b < a) throw new Error('A IA respondeu num formato inesperado. Tente de novo.');
   try { return JSON.parse(texto.slice(a, b + 1)); } catch(e) { throw new Error('A IA respondeu num formato inesperado. Tente de novo.'); }
 }
-$('btnManual').onclick = () => { lerFormulario(); if (!rel.fotos.length && !confirm('Continuar sem fotos?')) return; rel.iaUsada = false; irParaPasso3(null); };
+$('btnManual').onclick = () => { lerFormulario(); if (!tal.fotos.length && !confirm('Continuar sem fotos?')) return; tal.iaUsada = false; irParaPasso3(null); };
 function irParaPasso3(r){
-  $('dProblema').value = rel.problema; $('dCientifico').value = rel.cientifico; $('dDescricao').value = rel.descricao; $('dRecom').value = rel.recomendacoes;
-  marcarNivel(rel.nivel);
+  $('dProblema').value = tal.problema; $('dCientifico').value = tal.cientifico; $('dDescricao').value = tal.descricao; $('dRecom').value = tal.recomendacoes;
+  marcarNivel(tal.nivel);
   $('seloIA').style.display = r ? 'inline-flex' : 'none';
   let extra = '';
   if (r) {
@@ -458,8 +524,8 @@ function irParaPasso3(r){
   }
   $('dExtra').textContent = extra;
   const L = $('legendas'); L.innerHTML = '';
-  if (!rel.fotos.length) L.innerHTML = '<span class="dica">Sem fotos neste relatório.</span>';
-  rel.fotos.forEach((f, i) => {
+  if (!tal.fotos.length) L.innerHTML = '<span class="dica">Sem fotos neste relatório.</span>';
+  tal.fotos.forEach((f, i) => {
     const d = document.createElement('div'); d.className = 'leg';
     d.innerHTML = '<img alt="" src="' + f.dados + '"><input placeholder="Legenda da foto ' + (i+1) + '" value="' + esc(f.legenda) + '">';
     L.appendChild(d);
@@ -467,16 +533,24 @@ function irParaPasso3(r){
   mostrar('passo3');
 }
 function marcarNivel(n){ document.querySelectorAll('#niveis button').forEach(b => b.classList.toggle('on', b.dataset.n === n)); }
-document.querySelectorAll('#niveis button').forEach(b => b.onclick = () => { rel.nivel = rel.nivel === b.dataset.n ? '' : b.dataset.n; marcarNivel(rel.nivel); });
+document.querySelectorAll('#niveis button').forEach(b => b.onclick = () => { tal.nivel = tal.nivel === b.dataset.n ? '' : b.dataset.n; marcarNivel(tal.nivel); });
 
 /* ---------- aprovar e salvar ---------- */
-$('btnAprovar').onclick = async () => {
+$('btnAprovar').onclick = () => {
   lerFormulario();
-  if (!rel.problema && !rel.descricao) { if (!confirm('O diagnóstico está vazio. Gerar mesmo assim?')) return; }
+  if (!tal.problema && !tal.descricao) { if (!confirm('O diagnóstico deste talhão está vazio. Salvar mesmo assim?')) return; }
+  tal.pronto = true; tal = null;
+  mostrar('talhoes');
+};
+$('btnGerar').onclick = async () => {
+  lerFormulario();
+  if (!rel.talhoes.length) { alert('Adicione pelo menos um talhão.'); return; }
+  const pend = rel.talhoes.filter(t => !t.pronto).map(t => t.nome);
+  if (pend.length && !confirm('Ainda sem diagnóstico revisado: ' + pend.join(', ') + '. Gerar o relatório mesmo assim?')) return;
   if (!rel.numero) { rel.numero = cfg.proximo || 1; cfg.proximo = rel.numero + 1; salvarCfg(); }
   rel.atualizado = Date.now();
   try { await salvarRel(rel); } catch(e) { alert('Não foi possível guardar o relatório no aparelho (pouco espaço?). O PDF ainda pode ser gerado.'); }
-  $('prontoTexto').textContent = 'Nº ' + String(rel.numero).padStart(4,'0') + ' · ' + rel.produtor + (rel.fazenda ? ' · ' + rel.fazenda : '');
+  $('prontoTexto').textContent = 'Nº ' + String(rel.numero).padStart(4,'0') + ' · ' + rel.produtor + (rel.fazenda ? ' · ' + rel.fazenda : '') + ' · ' + rel.talhoes.length + (rel.talhoes.length === 1 ? ' talhão' : ' talhões');
   mostrar('pronto');
 };
 
@@ -492,6 +566,7 @@ function nomeArquivo(r){
 function gerarPDF(r){
   if (!window.jspdf) throw new Error('O gerador de PDF não carregou. Feche e abra o aplicativo de novo com a internet ligada.');
   const { jsPDF } = window.jspdf;
+  migrar(r);
   const doc = new jsPDF({ unit:'mm', format:'a4' });
   const W = 210, H = 297, M = 15, LARG = W - 2*M;
   const VERDE = [46,107,63], TXT = [28,42,32], SUAVE = [91,107,95], BORDA = [220,227,216];
@@ -520,10 +595,11 @@ function gerarPDF(r){
   doc.setDrawColor(...VERDE); doc.setLineWidth(0.8); doc.line(M, y, W - M, y);
   y += 6;
 
-  // quadro de dados
+  // quadro de dados da visita
+  const g0 = (r.talhoes.find(t => t.gps) || {}).gps;
   const dados = [
-    ['Produtor', r.produtor], ['Fazenda', r.fazenda], ['Talhão', r.talhao],
-    ['Cultura', r.cultura], ['Município', r.municipio], ['Localização (GPS)', r.gps ? r.gps.lat.toFixed(6) + ', ' + r.gps.lon.toFixed(6) : '']
+    ['Produtor', r.produtor], ['Fazenda', r.fazenda], ['Município', r.municipio],
+    ['Data da visita', dataBR(r.data)], ['Talhões visitados', String(r.talhoes.length)], ['Localização (GPS)', g0 ? g0.lat.toFixed(6) + ', ' + g0.lon.toFixed(6) : '']
   ];
   const cw = LARG / 3, ch = 13;
   doc.setDrawColor(...BORDA); doc.setLineWidth(0.3);
@@ -538,7 +614,7 @@ function gerarPDF(r){
   });
   y += ch * 2 + 8;
 
-  const titulo = t => { espaco(14); doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(...VERDE); doc.text(t, M, y); y += 6; };
+  const titulo = (t, tam = 10.5) => { espaco(14); doc.setFont('helvetica','bold'); doc.setFontSize(tam); doc.setTextColor(...VERDE); doc.text(limpar(t), M, y); y += 6; };
   const paragrafo = (t, tam = 10, cor = TXT, estilo = 'normal', recuo = 0) => {
     doc.setFont('helvetica', estilo); doc.setFontSize(tam); doc.setTextColor(...cor);
     const linhas = doc.splitTextToSize(limpar(t), LARG - recuo);
@@ -546,70 +622,116 @@ function gerarPDF(r){
     linhas.forEach(l => { espaco(lh + 1); doc.text(l, M + recuo, y); y += lh; });
   };
 
-  // fotos
-  if (r.fotos.length) {
-    titulo('REGISTRO FOTOGRÁFICO');
-    const gap = 5, fw = (LARG - 2*gap) / 3, fhMax = 46;
-    for (let i = 0; i < r.fotos.length; i += 3) {
-      const linha = r.fotos.slice(i, i + 3);
-      const alturas = linha.map(f => Math.min(fhMax, fw * f.h / f.w));
-      const legs = linha.map(f => { doc.setFontSize(8); return doc.splitTextToSize(limpar(f.legenda || ''), fw).slice(0, 2); });
-      const hLinha = Math.max(...alturas) + 2 + Math.max(...legs.map(l => l.length)) * 3.6 + 4;
-      espaco(hLinha);
-      linha.forEach((f, k) => {
-        const fh = alturas[k];
-        let iw = fh * f.w / f.h; if (iw > fw) iw = fw;
-        const ix = M + k * (fw + gap) + (fw - iw) / 2;
-        doc.addImage(f.dados, 'JPEG', ix, y, iw, fh);
-        doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...SUAVE);
-        legs[k].forEach((l, n) => doc.text(l, M + k * (fw + gap), y + Math.max(...alturas) + 4 + n * 3.6));
+  // resumo dos talhões (quando há mais de um)
+  if (r.talhoes.length > 1) {
+    titulo('RESUMO DOS TALHÕES');
+    const cols = [{ t:'TALHÃO', w:34 }, { t:'CULTURA', w:30 }, { t:'PROBLEMA ENCONTRADO', w:LARG - 34 - 30 - 30 }, { t:'NÍVEL', w:30 }];
+    const linhaTab = (vals, cab) => {
+      doc.setFontSize(cab ? 7 : 9);
+      const quebras = vals.map((v, k) => doc.splitTextToSize(limpar(v || '-'), cols[k].w - 4).slice(0, 3));
+      const hl = Math.max(...quebras.map(q => q.length)) * (cab ? 3 : 4) + 4;
+      espaco(hl);
+      let x = M;
+      if (cab) { doc.setFillColor(230,240,227); doc.rect(M, y, LARG, hl, 'F'); }
+      quebras.forEach((q, k) => {
+        doc.setFont('helvetica', cab ? 'bold' : (k === 0 ? 'bold' : 'normal')); doc.setFontSize(cab ? 7 : 9);
+        doc.setTextColor(...(cab ? SUAVE : TXT));
+        q.forEach((l, n) => doc.text(l, x + 2, y + (cab ? 4.2 : 4.8) + n * (cab ? 3 : 4)));
+        x += cols[k].w;
       });
-      y += hLinha;
-    }
-    y += 2;
-  }
-
-  // diagnóstico
-  titulo('DIAGNÓSTICO');
-  if (r.problema) {
-    espaco(7);
-    doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor(...TXT);
-    const prob = limpar(r.problema); doc.text(prob, M, y);
-    if (r.cientifico) { const pw = doc.getTextWidth(prob + ' '); doc.setFont('helvetica','italic'); doc.setFontSize(10); doc.setTextColor(...SUAVE); doc.text(doc.splitTextToSize('(' + limpar(r.cientifico) + ')', LARG - pw)[0], M + pw, y); }
+      doc.setDrawColor(...BORDA); doc.setLineWidth(0.3); doc.line(M, y + hl, M + LARG, y + hl);
+      y += hl;
+    };
+    linhaTab(cols.map(c => c.t), true);
+    r.talhoes.forEach(t => linhaTab([t.nome, t.cultura, t.problema, t.nivel], false));
     y += 6;
   }
-  if (r.descricao) { paragrafo(r.descricao, 10, [62,76,66]); y += 1.5; }
-  if (r.nivel) {
-    espaco(9);
-    doc.setFillColor(253,243,227); doc.setDrawColor(232,185,122);
-    const tn = 'Nível de infestação: ' + r.nivel.toLowerCase();
-    doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
-    const tw = doc.getTextWidth(tn) + 8;
-    doc.roundedRect(M, y - 4.5, tw, 7, 3.5, 3.5, 'FD');
-    doc.setTextColor(138,63,6); doc.text(tn, M + 4, y);
-    y += 7;
-  }
-  y += 3;
 
-  // recomendações
-  const recs = (r.recomendacoes || '').split('\n').map(s => s.replace(/^\s*(\d+[.)-]|[-•*])\s*/, '').trim()).filter(Boolean);
-  if (recs.length) {
-    titulo('RECOMENDAÇÕES');
-    recs.forEach((t, i) => {
-      doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(...TXT);
-      const linhas = doc.splitTextToSize(limpar(t), LARG - 7);
-      espaco(linhas.length * 4.5 + 1.5);
-      doc.setFont('helvetica','bold'); doc.text((i + 1) + '.', M, y);
-      doc.setFont('helvetica','normal');
-      linhas.forEach(l => { doc.text(l, M + 7, y); y += 4.5; });
-      y += 1.5;
-    });
-    y += 2;
-  }
+  // uma seção por talhão
+  r.talhoes.forEach((t, idx) => {
+    if (r.talhoes.length > 1) {
+      if (idx > 0 && y > H - 90) { doc.addPage(); y = M; }
+      espaco(16);
+      doc.setFillColor(46,107,63); doc.rect(M, y - 5, LARG, 9, 'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(255,255,255);
+      doc.text(limpar((t.nome || ('Talhão ' + (idx + 1))).toUpperCase() + (t.cultura ? '  ·  ' + t.cultura : '')), M + 3, y + 1);
+      if (t.gps) { doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.text('GPS ' + t.gps.lat.toFixed(6) + ', ' + t.gps.lon.toFixed(6), W - M - 3, y + 1, { align:'right' }); }
+      y += 10;
+    } else if (t.nome || t.cultura) {
+      paragrafo([t.nome ? 'Talhão: ' + t.nome : '', t.cultura ? 'Cultura: ' + t.cultura : ''].filter(Boolean).join('   ·   '), 10, TXT, 'bold');
+      y += 3;
+    }
 
-  // observações
-  if (r.obs) { titulo('OBSERVAÇÕES DO AGRÔNOMO'); paragrafo(r.obs, 10, [62,76,66]); y += 3; }
+    // fotos
+    if (t.fotos.length) {
+      titulo('REGISTRO FOTOGRÁFICO');
+      const gap = 5, fw = (LARG - 2*gap) / 3, fhMax = 46;
+      for (let i = 0; i < t.fotos.length; i += 3) {
+        const linha = t.fotos.slice(i, i + 3);
+        const alturas = linha.map(f => Math.min(fhMax, fw * f.h / f.w));
+        const legs = linha.map(f => { doc.setFontSize(8); return doc.splitTextToSize(limpar(f.legenda || ''), fw).slice(0, 2); });
+        const hLinha = Math.max(...alturas) + 2 + Math.max(...legs.map(l => l.length)) * 3.6 + 4;
+        espaco(hLinha);
+        linha.forEach((f, k) => {
+          const fh = alturas[k];
+          let iw = fh * f.w / f.h; if (iw > fw) iw = fw;
+          const ix = M + k * (fw + gap) + (fw - iw) / 2;
+          doc.addImage(f.dados, 'JPEG', ix, y, iw, fh);
+          doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...SUAVE);
+          legs[k].forEach((l, n) => doc.text(l, M + k * (fw + gap), y + Math.max(...alturas) + 4 + n * 3.6));
+        });
+        y += hLinha;
+      }
+      y += 2;
+    }
 
+    // diagnóstico
+    espaco(32);
+    titulo('DIAGNÓSTICO');
+    if (t.problema) {
+      espaco(7);
+      doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor(...TXT);
+      const prob = limpar(t.problema); doc.text(doc.splitTextToSize(prob, LARG)[0], M, y);
+      if (t.cientifico) { const pw = doc.getTextWidth(prob + ' '); if (pw < LARG - 20) { doc.setFont('helvetica','italic'); doc.setFontSize(10); doc.setTextColor(...SUAVE); doc.text(doc.splitTextToSize('(' + limpar(t.cientifico) + ')', LARG - pw)[0], M + pw, y); } }
+      y += 6;
+    }
+    if (t.descricao) { paragrafo(t.descricao, 10, [62,76,66]); y += 1.5; }
+    if (!t.problema && !t.descricao) { paragrafo('Sem diagnóstico registrado.', 10, SUAVE, 'italic'); y += 1.5; }
+    if (t.nivel) {
+      espaco(9);
+      doc.setFillColor(253,243,227); doc.setDrawColor(232,185,122);
+      const tn = 'Nível de infestação: ' + t.nivel.toLowerCase();
+      doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+      const tw = doc.getTextWidth(tn) + 8;
+      doc.roundedRect(M, y - 4.5, tw, 7, 3.5, 3.5, 'FD');
+      doc.setTextColor(138,63,6); doc.text(tn, M + 4, y);
+      y += 7;
+    }
+    y += 3;
+
+    // recomendações
+    const recs = (t.recomendacoes || '').split('\n').map(x => x.replace(/^\s*(\d+[.)-]|[-•*])\s*/, '').trim()).filter(Boolean);
+    if (recs.length) {
+      titulo('RECOMENDAÇÕES');
+      recs.forEach((tx, i) => {
+        doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(...TXT);
+        const linhas = doc.splitTextToSize(limpar(tx), LARG - 7);
+        espaco(linhas.length * 4.5 + 1.5);
+        doc.setFont('helvetica','bold'); doc.text((i + 1) + '.', M, y);
+        doc.setFont('helvetica','normal');
+        linhas.forEach(l => { doc.text(l, M + 7, y); y += 4.5; });
+        y += 1.5;
+      });
+      y += 2;
+    }
+
+    // observações do talhão
+    if (t.obs) { titulo('OBSERVAÇÕES DO AGRÔNOMO'); paragrafo(t.obs, 10, [62,76,66]); y += 3; }
+    y += 4;
+  });
+
+  // observações gerais da visita
+  if (r.obsGeral) { titulo('OBSERVAÇÕES GERAIS DA VISITA'); paragrafo(r.obsGeral, 10, [62,76,66]); y += 3; }
 
   // marca d'água e rodapé em todas as páginas
   const marca = limpar((cfg.marca || cfg.nome || '').toUpperCase());
@@ -709,14 +831,15 @@ async function listar(){
 function desenharLista(){
   const termo = $('busca').value.trim().toLowerCase();
   const L = $('lista'); L.innerHTML = '';
-  const itens = cache.filter(r => !termo || (r.produtor + ' ' + r.fazenda + ' ' + r.talhao).toLowerCase().includes(termo));
+  cache.forEach(migrar);
+  const itens = cache.filter(r => !termo || (r.produtor + ' ' + r.fazenda + ' ' + r.talhoes.map(t => t.nome).join(' ')).toLowerCase().includes(termo));
   if (!itens.length) { L.innerHTML = '<div class="vazio">' + (cache.length ? 'Nenhum relatório encontrado.' : 'Nenhum relatório ainda.<br>Toque em "Novo relatório" para começar.') + '</div>'; return; }
   itens.forEach(r => {
     const d = document.createElement('div'); d.className = 'item';
-    d.innerHTML = '<div class="item-topo"><div style="display:flex;flex-direction:column;gap:3px"><b>' + esc(r.produtor) + '</b><span>' + esc([r.fazenda, r.talhao, r.cultura].filter(Boolean).join(' · ')) + '</span><span>' + esc(r.problema || 'Sem diagnóstico') + '</span></div><span style="white-space:nowrap">Nº ' + String(r.numero || 0).padStart(4,'0') + '<br>' + dataBR(r.data) + '</span></div>' +
+    d.innerHTML = '<div class="item-topo"><div style="display:flex;flex-direction:column;gap:3px"><b>' + esc(r.produtor) + '</b><span>' + esc([r.fazenda, r.talhoes.length + (r.talhoes.length === 1 ? ' talhão' : ' talhões')].filter(Boolean).join(' · ')) + '</span><span>' + esc(r.talhoes.map(t => t.problema).filter(Boolean).join(' / ') || 'Sem diagnóstico') + '</span></div><span style="white-space:nowrap">Nº ' + String(r.numero || 0).padStart(4,'0') + '<br>' + dataBR(r.data) + '</span></div>' +
       '<div class="item-acoes"><button type="button" data-a="enviar">Enviar</button><button type="button" data-a="editar">Editar</button><button type="button" class="del" data-a="apagar">Excluir</button></div>';
     d.querySelector('[data-a=enviar]').onclick = () => compartilhar(r);
-    d.querySelector('[data-a=editar]').onclick = () => { rel = JSON.parse(JSON.stringify(r)); preencherFormulario(); mostrar('passo1'); };
+    d.querySelector('[data-a=editar]').onclick = () => { rel = migrar(JSON.parse(JSON.stringify(r))); tal = null; preencherFormulario(); mostrar('talhoes'); };
     d.querySelector('[data-a=apagar]').onclick = async () => { if (confirm('Excluir o relatório Nº ' + String(r.numero).padStart(4,'0') + ' de ' + r.produtor + '? Não dá para desfazer.')) { await apagarRel(r.id); listar(); } };
     L.appendChild(d);
   });
